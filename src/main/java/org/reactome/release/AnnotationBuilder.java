@@ -77,9 +77,7 @@ public abstract class AnnotationBuilder {
 
         List<String> goaLine = new ArrayList<>();
         goaLine.add(UNIPROT_KB_STRING);
-        goaLine.add(
-            getReferenceEntityFromProtein(protein).getAttribute(ReactomeJavaConstants.identifier).toString()
-        );
+        goaLine.add(getReferenceEntityIdentifier(protein));
         goaLine.add(getSecondaryIdentifier(protein));
         goaLine.add(goQualifier);
         goaLine.add(goAccession);
@@ -180,6 +178,19 @@ public abstract class AnnotationBuilder {
         return referenceEntity != null ?
             (SimpleInstance) referenceEntity.getAttribute(ReactomeJavaConstants.referenceDatabase) :
             null;
+    }
+
+    private String getReferenceEntityIdentifier(SimpleInstance protein) {
+        SimpleInstance referenceEntity = getReferenceEntityFromProtein(protein);
+        if (referenceEntity == null) {
+            System.out.println(
+                "WARNING: " + protein.getDisplayName() + "(" + protein.getDbId() + ") has no reference entity"
+            );
+            return "";
+        }
+
+        referenceEntity = getCuratorToolAPI().inflate(referenceEntity);
+        return (String) referenceEntity.getAttribute(ReactomeJavaConstants.identifier);
     }
 
     /**
