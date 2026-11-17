@@ -81,7 +81,7 @@ public class CuratorToolAPI {
     }
 
     public List<SimpleInstance> getReactionLikeEvents() {
-        return fetchInstancesForClass("ReactionLikeEvent").stream().map(this::inflate).collect(Collectors.toList());
+        return fetchInstancesForClass("ReactionLikeEvent");
     }
 
 //    public SimpleInstance commit(SimpleInstance simpleInstance) {
