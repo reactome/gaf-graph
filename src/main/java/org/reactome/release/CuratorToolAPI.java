@@ -14,6 +14,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
@@ -43,6 +44,10 @@ public class CuratorToolAPI {
 
     // Source of the negative placeholder dbIds given to instances that are not in the database yet.
     private final AtomicLong placeholderDbIdCounter = new AtomicLong();
+
+    // Inflated instances by dbId. The same instances (species, reference entities, InstanceEdits, GO terms, ...)
+    // are inflated many times over a run, and each inflation is a database query, so the result is kept.
+    private final Map<Long, SimpleInstance> inflateCache = new ConcurrentHashMap<>();
 
     private ConfigurableApplicationContext applicationContext;
 
@@ -145,7 +150,11 @@ public class CuratorToolAPI {
         if (deletedDbIds.contains(dbId)) {
             return null;
         }
-        return committedDbIds.contains(dbId) ? inflate(instance) : instance;
+        if (committedDbIds.contains(dbId)) {
+            inflateCache.remove(dbId); // The cached copy predates the commit.
+            return inflate(instance);
+        }
+        return instance;
     }
 
 //    public List<SimpleInstance> fetchGOInstances() {
@@ -209,8 +218,15 @@ public class CuratorToolAPI {
         applicationContext.close();
     }
 
+    /**
+     * Returns the fully populated instance for the given shell, reading it from the database only the first time
+     * a given dbId is requested. A null result (instance not found) is not cached.
+     */
     public SimpleInstance inflate(SimpleInstance shellInstance) {
-        return controller.findByDdIdInInstance(shellInstance.getDbId());
+        if (shellInstance == null) {
+            return null;
+        }
+        return inflateCache.computeIfAbsent(shellInstance.getDbId(), controller::findByDdIdInInstance);
     }
 
     public List<SimpleInstance> getReferrers(SimpleInstance instance, String referrerAttributeName) throws Exception {
