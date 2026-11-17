@@ -49,6 +49,10 @@ public class CuratorToolAPI {
     // are inflated many times over a run, and each inflation is a database query, so the result is kept.
     private final Map<Long, SimpleInstance> inflateCache = new ConcurrentHashMap<>();
 
+    // Referrers by the dbId of the instance referred to, for the same reason. Valid only while the run is not
+    // committing: a commit can add or remove referrers of any instance it references.
+    private final Map<Long, Collection<NamedReferrerList>> referrersCache = new ConcurrentHashMap<>();
+
     private ConfigurableApplicationContext applicationContext;
 
     public CuratorToolAPI() {
@@ -230,7 +234,7 @@ public class CuratorToolAPI {
     }
 
     public List<SimpleInstance> getReferrers(SimpleInstance instance, String referrerAttributeName) throws Exception {
-        return controller.getReferrers(instance.getDbId())
+        return getReferrers(instance)
             .stream()
             .filter(g -> referrerAttributeName.equals(g.getAttributeName()))
             .findFirst()
@@ -238,8 +242,21 @@ public class CuratorToolAPI {
             .orElse(Collections.emptyList());
     }
 
+    /**
+     * Returns the referrers of the instance, grouped by referring attribute, reading them from the database only the
+     * first time a given dbId is requested. Pathways in particular are looked up repeatedly, once for each of the
+     * reactions they contain, when searching up the event hierarchy for a GO biological process.
+     */
     public Collection<NamedReferrerList> getReferrers(SimpleInstance instance) throws Exception {
-        return controller.getReferrers(instance.getDbId());
+        Long dbId = instance.getDbId();
+        Collection<NamedReferrerList> referrers = referrersCache.get(dbId);
+        if (referrers == null) {
+            referrers = controller.getReferrers(dbId);
+            if (referrers != null) {
+                referrersCache.put(dbId, referrers);
+            }
+        }
+        return referrers;
     }
 
 //    public long getPersonId() {
