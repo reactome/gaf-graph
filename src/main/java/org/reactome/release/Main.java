@@ -9,16 +9,18 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.*;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.zip.GZIPOutputStream;
 
+import static org.reactome.release.AnnotationBuilder.getDateForGOALine;
 import static org.reactome.release.GOAGeneratorConstants.GOA_FILENAME;
 import static org.reactome.release.GOAGeneratorConstants.REACTOME_STRING;
-import static org.reactome.release.GOAGeneratorUtilities.getCurrentDateAsYYYYMMDD;
-import static org.reactome.release.GOAGeneratorUtilities.getDateForGOALine;
 
 /**
  * Generates gene_association.reactome file from all curated ReactionlikeEvents in the database.
@@ -40,25 +42,47 @@ public class Main {
      * @throws Exception -- General exception. Exception types are MySQLAdaptor or IO exceptions.
      */
     public static void execute(int releaseNumber) throws Exception {
-        logger.info("Generating GO annotation file: gene_association.reactome");
+        CuratorToolAPI curatorToolAPI = null;
+        try {
+            logger.info("Generating GO annotation file: gene_association.reactome");
 
-        CuratorToolAPI curatorToolAPI = new CuratorToolAPI();
+            curatorToolAPI = new CuratorToolAPI();
 
-        Set<String> goaLines = new LinkedHashSet<>();
-        for (SimpleInstance reactionInst : curatorToolAPI.getReactionLikeEvents()) {
-            // Only finding GO accessions from curated ReactionlikeEvents
-            if (!isInferred(reactionInst, curatorToolAPI)) {
-                logger.info("Creating GO annotations for " + reactionInst);
 
-                goaLines.addAll(CellularComponentAnnotationBuilder.processCellularComponents(reactionInst, curatorToolAPI));
-                goaLines.addAll(MolecularFunctionAnnotationBuilder.processMolecularFunctions(reactionInst));
-                goaLines.addAll(BiologicalProcessAnnotationBuilder.processBiologicalFunctions(reactionInst, curatorToolAPI));
+            Set<String> goaLines = new LinkedHashSet<>();
+
+            List<SimpleInstance> reactionInstances = curatorToolAPI.getReactionLikeEvents();
+            System.out.println("Total ReactionLikeEvents " + reactionInstances.size());
+            int reactionsProcessed = 0;
+            for (SimpleInstance reactionInst : reactionInstances) {
+                System.out.println("Processing ReactionLikeEvent " + getExtendedDisplayName(reactionInst));
+                reactionInst = curatorToolAPI.inflate(reactionInst);
+                // Only finding GO accessions from curated ReactionlikeEvents
+                if (!isInferred(reactionInst, curatorToolAPI)) {
+                    logger.info("Creating GO annotations for " + reactionInst);
+
+                    goaLines.addAll(new CellularComponentAnnotationBuilder(curatorToolAPI).processCellularComponents(reactionInst));
+                    goaLines.addAll(new MolecularFunctionAnnotationBuilder(curatorToolAPI).processMolecularFunctions(reactionInst));
+                    goaLines.addAll(new BiologicalProcessAnnotationBuilder(curatorToolAPI).processBiologicalFunctions(reactionInst));
+                }
+
+                if (++reactionsProcessed % 1000 == 0) {
+                    System.out.println("Processed " + reactionsProcessed + " out of " + reactionInstances.size());
+                }
+            }
+
+            writeGOAFile(goaLines, releaseNumber);
+            moveFile(GOA_FILENAME + ".gz", releaseNumber + "/");
+            logger.info("Finished generating gene_association.reactome");
+        } finally {
+            if (curatorToolAPI != null) {
+                curatorToolAPI.close();
             }
         }
+    }
 
-        writeGOAFile(goaLines, releaseNumber);
-        moveFile(GOA_FILENAME + ".gz", releaseNumber + "/");
-        logger.info("Finished generating gene_association.reactome");
+    private static String getExtendedDisplayName(SimpleInstance reactionInst) {
+        return String.format("%s (%d)", reactionInst.getDisplayName(), reactionInst.getDbId());
     }
 
     private static boolean isInferred(SimpleInstance reactionInst, CuratorToolAPI curatorToolAPI) throws Exception {
@@ -131,5 +155,13 @@ public class Main {
 
     private static void moveFile(String sourceFile, String targetDirectory) throws IOException {
         Files.move(Paths.get(sourceFile), Paths.get(targetDirectory, sourceFile), StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /**
+     * Returns the current (today's) date in the format YYYYMMDD (e.g. 20210322)
+     * @return Today's date as a String formatted as YYYYMMDD
+     */
+    private static String getCurrentDateAsYYYYMMDD() {
+        return Instant.now().atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
     }
 }

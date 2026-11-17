@@ -7,12 +7,19 @@ import org.reactome.curation.model.SimpleInstance;
 
 import java.util.*;
 
+import static org.reactome.release.CatalystProcessor.getCatalystActivities;
 import static org.reactome.release.GOAGeneratorConstants.*;
-import static org.reactome.release.GOAGeneratorUtilities.*;
 
-public class MolecularFunctionAnnotationBuilder {
+public class MolecularFunctionAnnotationBuilder extends AnnotationBuilder{
 
     private static final Logger logger = LogManager.getLogger();
+
+    private CatalystProcessor catalystProcessor;
+
+    public MolecularFunctionAnnotationBuilder(CuratorToolAPI curatorToolAPI) {
+        super(curatorToolAPI);
+        this.catalystProcessor = new CatalystProcessor(curatorToolAPI);
+    }
 
     /**
      * Initial Molecular Function annotations method that iterates through and validates the reaction's catalyst
@@ -21,7 +28,7 @@ public class MolecularFunctionAnnotationBuilder {
      * @return Set of Molecular Function annotations
      * @throws Exception -- MySQLAdaptor exception.
      */
-    public static Set<String> processMolecularFunctions(SimpleInstance reactionLikeEvent) throws Exception {
+    public Set<String> processMolecularFunctions(SimpleInstance reactionLikeEvent) throws Exception {
         Set<String> goaLines = new LinkedHashSet<>();
 
         for (SimpleInstance catalystActivity : getCatalystActivitiesWithAnActivityValue(reactionLikeEvent)) {
@@ -47,7 +54,7 @@ public class MolecularFunctionAnnotationBuilder {
      * @param reactionInst -- SimpleInstance, parent reaction instance that protein/catalyst comes from.
      * @throws Exception -- MySQLAdaptor exception.
      */
-    private static List<String> generateGOMolecularFunctionLines(SimpleInstance catalystInst, SimpleInstance protein,
+    private List<String> generateGOMolecularFunctionLines(SimpleInstance catalystInst, SimpleInstance protein,
                                                                 SimpleInstance reactionInst) throws Exception {
         List<String> goaLines = new ArrayList<>();
 
@@ -66,7 +73,7 @@ public class MolecularFunctionAnnotationBuilder {
         }
     }
 
-    private static List<String> generateGOMolecularFunctionLinesForLiteratureReferences(
+    private List<String> generateGOMolecularFunctionLinesForLiteratureReferences(
         SimpleInstance protein, SimpleInstance catalystActivity, List<String> pubMedIdentifiers
     ) throws Exception {
         List<String> goMFLinesForLiteratureReferences = new ArrayList<>();
@@ -80,7 +87,7 @@ public class MolecularFunctionAnnotationBuilder {
         return goMFLinesForLiteratureReferences;
     }
 
-    private static List<String> generateGOMolecularFunctionLinesForReactomeReferences(
+    private List<String> generateGOMolecularFunctionLinesForReactomeReferences(
         SimpleInstance protein, SimpleInstance catalystActivity, String reactomeIdentifier
     ) throws Exception {
         List<String> goMFLinesForReactomeReference = new ArrayList<>();
@@ -92,16 +99,16 @@ public class MolecularFunctionAnnotationBuilder {
         return goMFLinesForReactomeReference;
     }
 
-    private static String generateGOMolecularFunctionLineForAnnotationWithLiteratureReference(
+    private String generateGOMolecularFunctionLineForAnnotationWithLiteratureReference(
         SimpleInstance protein, SimpleInstance catalystActivity, String identifier
     ) throws Exception {
         return generateGOMolecularFunctionLine(protein, catalystActivity, identifier, INFERRED_FROM_EXPERIMENT_CODE);
     }
 
-    private static String generateGOMolecularFunctionLine(
+    private String generateGOMolecularFunctionLine(
         SimpleInstance protein, SimpleInstance catalystActivity, String identifier, String evidenceCode
-    ) throws Exception {
-        String goaLine = GOAGeneratorUtilities.generateGOALine(
+    ) {
+        String goaLine = generateGOALine(
             protein,
             MOLECULAR_FUNCTION_LETTER,
             MOLECULAR_FUNCTION_QUALIFIER,
@@ -110,19 +117,18 @@ public class MolecularFunctionAnnotationBuilder {
             evidenceCode
         );
 
-        GOAGeneratorUtilities.assignDateForGOALine(catalystActivity, goaLine);
+        assignDateForGOALine(catalystActivity, goaLine);
         return goaLine;
     }
 
     @SuppressWarnings("unchecked")
-    private static List<SimpleInstance> getCatalystActivitiesWithAnActivityValue(SimpleInstance reactionLikeEvent) {
+    private List<SimpleInstance> getCatalystActivitiesWithAnActivityValue(SimpleInstance reactionLikeEvent) {
 
-        Collection<SimpleInstance> allCatalystActivities = (Collection<SimpleInstance>) reactionLikeEvent.getAttribute(
-                ReactomeJavaConstants.catalystActivity
-        );
+        List<SimpleInstance> allCatalystActivities = getCatalystActivities(reactionLikeEvent);
 
         List<SimpleInstance> validCatalystActivities = new ArrayList<>();
         for (SimpleInstance catalystActivity : allCatalystActivities) {
+            catalystActivity = getCuratorToolAPI().inflate(catalystActivity);
             if (catalystActivity.getAttribute(ReactomeJavaConstants.activity) != null) {
                 validCatalystActivities.add(catalystActivity);
             } else {
@@ -132,7 +138,7 @@ public class MolecularFunctionAnnotationBuilder {
         return validCatalystActivities;
     }
 
-    private static String getGOAccession(SimpleInstance catalystActivity) {
+    private String getGOAccession(SimpleInstance catalystActivity) {
         SimpleInstance activityInst = (SimpleInstance) catalystActivity.getAttribute(ReactomeJavaConstants.activity);
         return GO_IDENTIFIER_PREFIX + activityInst.getAttribute(ReactomeJavaConstants.identifier).toString();
     }
@@ -144,11 +150,11 @@ public class MolecularFunctionAnnotationBuilder {
      * the protein binding GO term
      * @return -- true if goAccession matches the protein binding annotation value, false if not.
      */
-    static boolean isProteinBindingAnnotation(SimpleInstance catalystActivity) {
+    boolean isProteinBindingAnnotation(SimpleInstance catalystActivity) {
         return getGOAccession(catalystActivity).equals(PROTEIN_BINDING_ANNOTATION);
     }
 
-    private static List<String> getPubMedIdentifiers(SimpleInstance catalystInst, SimpleInstance reactionInst) {
+    private List<String> getPubMedIdentifiers(SimpleInstance catalystInst, SimpleInstance reactionInst) {
 
         List<String> pubMedIdentifiers = new ArrayList<>();
         // Literature references are drawn from a CatalystActivityReference instance associated with the incoming
@@ -166,7 +172,7 @@ public class MolecularFunctionAnnotationBuilder {
     @SuppressWarnings("unchecked")
     // As of v74 (September 2020), CatalystActivity literatureReferences are found in a ReactionlikeEvent's
     // 'catalystActivityReference' attribute, not on the CA instance.
-    private static List<SimpleInstance> getLiteratureReferences(SimpleInstance catalystActivity, SimpleInstance reaction) {
+    private List<SimpleInstance> getLiteratureReferences(SimpleInstance catalystActivity, SimpleInstance reaction) {
         List<SimpleInstance> literatureReferences = new ArrayList<>();
 
         SimpleInstance catalystActivityReference = getCatalystActivityReference(reaction);
@@ -180,11 +186,11 @@ public class MolecularFunctionAnnotationBuilder {
         return literatureReferences;
     }
 
-    private static SimpleInstance getCatalystActivityReference(SimpleInstance reaction) {
+    private SimpleInstance getCatalystActivityReference(SimpleInstance reaction) {
         return (SimpleInstance) reaction.getAttribute(ReactomeJavaConstants.catalystActivityReference);
     }
 
-    private static boolean catalystActivityIsInCatalystActivityReference(
+    private boolean catalystActivityIsInCatalystActivityReference(
         SimpleInstance catalystActivity, SimpleInstance catalystActivityReference
     ) {
         SimpleInstance catalystActivityFromCatalystActivityReference =
@@ -192,5 +198,13 @@ public class MolecularFunctionAnnotationBuilder {
 
         return catalystActivityFromCatalystActivityReference.getDbId()
                 .equals(catalystActivity.getDbId());
+    }
+
+    private Set<SimpleInstance> getGOAnnotatableProteinsFromCatalystActivity(SimpleInstance catalystActivity) {
+        return getCatalystProcessor().getGOAnnotatableProteinsFromCatalystActivity(catalystActivity);
+    }
+
+    private CatalystProcessor getCatalystProcessor() {
+        return this.catalystProcessor;
     }
 }
