@@ -63,10 +63,14 @@ public class CatalystProcessor {
         // TODO Ask curators if multiple active units should be returned
         SimpleInstance activeUnitInst = getFirstActiveUnit(catalystActivity);
 
+        // Referenced instances arrive as shells, so the entity must be inflated to read attributes such as an
+        // EntitySet's hasMember (otherwise the set appears empty and yields no proteins)
         if (activeUnitInst != null) {
-            return activeUnitInst;
+            return getCuratorToolAPI().inflate(activeUnitInst);
         } else {
-            return (SimpleInstance) catalystActivity.getAttribute(ReactomeJavaConstants.physicalEntity);
+            return getCuratorToolAPI().inflate(
+                (SimpleInstance) catalystActivity.getAttribute(ReactomeJavaConstants.physicalEntity)
+            );
         }
     }
 
