@@ -109,14 +109,18 @@ public abstract class AnnotationBuilder {
      * not null.  NOTE:  This method of obtaining a secondary identifier is only used in the GO association file
      * generation.  It is a secondary identifier for GO and not exactly equivalent for the secondary identifier for
      * Reference Gene Products in Reactome
-     * @throws Exception -- MySQLAdaptor exception.
      */
     String getSecondaryIdentifier(SimpleInstance protein) {
         SimpleInstance referenceEntity = getReferenceEntityFromProtein(protein);
-        if (referenceEntity.getAttribute(ReactomeJavaConstants.secondaryIdentifier) != null) {
-            return referenceEntity.getAttribute(ReactomeJavaConstants.secondaryIdentifier).toString();
-        } else if (referenceEntity.getAttribute(ReactomeJavaConstants.geneName) != null) {
-            return referenceEntity.getAttribute(ReactomeJavaConstants.geneName).toString();
+
+        List<String> secondaryIdentifiers =
+            (List<String>) referenceEntity.getAttribute(ReactomeJavaConstants.secondaryIdentifier);
+        List<String> geneNames =
+            (List<String>) referenceEntity.getAttribute(ReactomeJavaConstants.geneName);
+        if (secondaryIdentifiers != null) {
+            return secondaryIdentifiers.get(0);
+        } else if (geneNames != null) {
+            return geneNames.get(0);
         } else {
             return referenceEntity.getAttribute(ReactomeJavaConstants.identifier).toString();
         }
