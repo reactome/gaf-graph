@@ -66,7 +66,7 @@ public class Main {
                     goaLines.addAll(new BiologicalProcessAnnotationBuilder(curatorToolAPI).processBiologicalFunctions(reactionInst));
                 }
 
-                if (++reactionsProcessed % 1000 == 0) {
+                if (++reactionsProcessed % 100 == 0) {
                     System.out.println("Processed " + reactionsProcessed + " out of " + reactionInstances.size());
                 }
             }
