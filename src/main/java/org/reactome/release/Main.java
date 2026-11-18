@@ -58,7 +58,7 @@ public class Main {
                 System.out.println("Processing ReactionLikeEvent " + getExtendedDisplayName(reactionInst));
                 reactionInst = curatorToolAPI.inflate(reactionInst);
                 // Only finding GO accessions from curated ReactionlikeEvents
-                if (!isInferred(reactionInst, curatorToolAPI)) {
+                if (!isInferred(reactionInst)) {
                     logger.info("Creating GO annotations for " + reactionInst);
 
                     goaLines.addAll(new CellularComponentAnnotationBuilder(curatorToolAPI).processCellularComponents(reactionInst));
@@ -84,17 +84,8 @@ public class Main {
         return String.format("%s (%d)", reactionInst.getDisplayName(), reactionInst.getDbId());
     }
 
-    private static boolean isInferred(SimpleInstance reactionInst, CuratorToolAPI curatorToolAPI) throws Exception {
-        return isElectronicallyInferred(reactionInst) || isManuallyInferred(reactionInst, curatorToolAPI);
-    }
-
-    private static boolean isManuallyInferred(SimpleInstance reactionInst, CuratorToolAPI curatorToolAPI) throws Exception {
-        List<SimpleInstance> sourceReactions = curatorToolAPI.getReferrers(reactionInst, ReactomeJavaConstants.inferredTo);
-        return sourceReactions != null && !sourceReactions.isEmpty();
-    }
-
-    private static boolean isElectronicallyInferred(SimpleInstance reactionInst) {
-        return reactionInst.getAttribute(ReactomeJavaConstants.evidenceType) != null;
+    private static boolean isInferred(SimpleInstance reactionInst) {
+        return reactionInst.getAttribute(ReactomeJavaConstants.inferredFrom) != null;
     }
 
     /**
