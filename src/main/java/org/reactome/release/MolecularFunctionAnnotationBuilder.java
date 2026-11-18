@@ -77,7 +77,7 @@ public class MolecularFunctionAnnotationBuilder extends AnnotationBuilder{
 
     private List<String> generateGOMolecularFunctionLinesForLiteratureReferences(
         SimpleInstance protein, SimpleInstance catalystActivity, List<String> pubMedIdentifiers
-    ) throws Exception {
+    ) {
         List<String> goMFLinesForLiteratureReferences = new ArrayList<>();
         for (String pubmedIdentifier : pubMedIdentifiers) {
             goMFLinesForLiteratureReferences.add(
@@ -91,7 +91,7 @@ public class MolecularFunctionAnnotationBuilder extends AnnotationBuilder{
 
     private List<String> generateGOMolecularFunctionLinesForReactomeReferences(
         SimpleInstance protein, SimpleInstance catalystActivity, String reactomeIdentifier
-    ) throws Exception {
+    ) {
         List<String> goMFLinesForReactomeReference = new ArrayList<>();
         goMFLinesForReactomeReference.add(
             generateGOMolecularFunctionLine(
@@ -103,7 +103,7 @@ public class MolecularFunctionAnnotationBuilder extends AnnotationBuilder{
 
     private String generateGOMolecularFunctionLineForAnnotationWithLiteratureReference(
         SimpleInstance protein, SimpleInstance catalystActivity, String identifier
-    ) throws Exception {
+    ) {
         return generateGOMolecularFunctionLine(protein, catalystActivity, identifier, INFERRED_FROM_EXPERIMENT_CODE);
     }
 
