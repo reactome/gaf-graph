@@ -191,7 +191,9 @@ public class MolecularFunctionAnnotationBuilder extends AnnotationBuilder{
     }
 
     private SimpleInstance getCatalystActivityReference(SimpleInstance reaction) {
-        return (SimpleInstance) reaction.getAttribute(ReactomeJavaConstants.catalystActivityReference);
+        SimpleInstance catalystActivityReference =
+            (SimpleInstance) reaction.getAttribute(ReactomeJavaConstants.catalystActivityReference);
+        return catalystActivityReference != null ? getCuratorToolAPI().inflate(catalystActivityReference) : null;
     }
 
     private boolean catalystActivityIsInCatalystActivityReference(
