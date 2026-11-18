@@ -33,6 +33,8 @@ public class MolecularFunctionAnnotationBuilder extends AnnotationBuilder{
 
         for (SimpleInstance catalystActivity : getCatalystActivitiesWithAnActivityValue(reactionLikeEvent)) {
             for (SimpleInstance protein : getGOAnnotatableProteinsFromCatalystActivity(catalystActivity)) {
+                protein = getCuratorToolAPI().inflate(protein);
+
                 String proteinDisqualificationMessage = getAnyIssueForAnnotationDisqualification(protein);
                 if (proteinDisqualificationMessage.isEmpty()) {
                     goaLines.addAll(generateGOMolecularFunctionLines(catalystActivity, protein, reactionLikeEvent));
