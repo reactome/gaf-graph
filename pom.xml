@@ -22,6 +22,7 @@
     <developers>
         <developer>
             <name>Joel Weiser</name>
+            <email>jweiser@oicr.on.ca</email>
             <organization>Ontario Institute for Cancer Research</organization>
             <organizationUrl>https://oicr.on.ca</organizationUrl>
         </developer>
