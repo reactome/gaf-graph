@@ -142,6 +142,7 @@ public class MolecularFunctionAnnotationBuilder extends AnnotationBuilder{
 
     private String getGOAccession(SimpleInstance catalystActivity) {
         SimpleInstance activityInst = (SimpleInstance) catalystActivity.getAttribute(ReactomeJavaConstants.activity);
+        activityInst = getCuratorToolAPI().inflate(activityInst);
         return GO_IDENTIFIER_PREFIX + activityInst.getAttribute(ReactomeJavaConstants.identifier).toString();
     }
 
