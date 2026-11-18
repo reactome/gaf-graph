@@ -141,6 +141,8 @@ public class BiologicalProcessAnnotationBuilder extends AnnotationBuilder {
                     getCuratorToolAPI().getReferrers(event, ReactomeJavaConstants.hasEvent);
                 if (hasEventReferralInstances != null) {
                     for (SimpleInstance hasEventReferralInst : hasEventReferralInstances) {
+                        // Referrers arrive as shells, so the parent event must be inflated to read its attributes
+                        hasEventReferralInst = getCuratorToolAPI().inflate(hasEventReferralInst);
                         goBiologicalProcessAccessions.addAll(
                             getGOBiologicalProcessAccessions(hasEventReferralInst, recursionDepth)
                         );
