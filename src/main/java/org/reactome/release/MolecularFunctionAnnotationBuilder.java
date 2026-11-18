@@ -163,6 +163,7 @@ public class MolecularFunctionAnnotationBuilder extends AnnotationBuilder{
         // Literature references are drawn from a CatalystActivityReference instance associated with the incoming
         // reactionInst
         for (SimpleInstance literatureReference : getLiteratureReferences(catalystInst, reactionInst)) {
+            literatureReference = getCuratorToolAPI().inflate(literatureReference);
             pubMedIdentifiers.add(
                 PUBMED_IDENTIFIER_PREFIX +
                     literatureReference.getAttribute(ReactomeJavaConstants.pubMedIdentifier).toString()
