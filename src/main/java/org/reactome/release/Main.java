@@ -72,7 +72,6 @@ public class Main {
             }
 
             writeGOAFile(goaLines, releaseNumber);
-            moveFile(GOA_FILENAME + ".gz", releaseNumber + "/");
             logger.info("Finished generating gene_association.reactome");
         } finally {
             if (curatorToolAPI != null) {
@@ -151,10 +150,6 @@ public class Main {
                 gzipOutputStream.write(buffer, 0, length);
             }
         }
-    }
-
-    private static void moveFile(String sourceFile, String targetDirectory) throws IOException {
-        Files.move(Paths.get(sourceFile), Paths.get(targetDirectory, sourceFile), StandardCopyOption.REPLACE_EXISTING);
     }
 
     /**
