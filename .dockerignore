@@ -1,0 +1,13 @@
+.git
+.github
+.idea
+
+.dockerignore
+.gitignore
+Dockerfile
+Jenkinsfile
+README.md
+
+target
+data
+gene_association.reactome*
