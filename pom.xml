@@ -103,6 +103,7 @@
     </repositories>
 
     <build>
+        <finalName>gaf-graph</finalName>
         <plugins>
             <!-- sets the Java compiler version targeted by Maven -->
             <plugin>
